@@ -1,0 +1,11 @@
+target/
+*.class
+*.jar
+*.war
+*.iml
+.idea/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+.DS_Store

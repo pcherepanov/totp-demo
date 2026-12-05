@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TOTP Demo - RFC 6238</title>
+    <style>
+        :root{--bg:#f5f5f7;--surface:#fff;--primary:#00b578;--primary-hover:#009a64;--primary-light:#e6f9f2;--text:#1a1a2e;--text-secondary:#6b7280;--text-tertiary:#9ca3af;--border:#e5e7eb;--danger:#ef4444;--danger-hover:#dc2626;--radius:16px;--shadow:0 1px 2px rgba(0,0,0,0.04);--shadow-md:0 4px 24px rgba(0,0,0,0.06)}
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        body{font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:0}
+        .container{width:100%;max-width:640px;padding:0 1rem 4rem}
+        .hero{padding:4rem 0 3rem;text-align:center;border-bottom:1px solid var(--border);margin-bottom:2.5rem}
+        .hero-eyebrow{font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--primary);margin-bottom:.75rem}
+        .hero h1{font-size:2.25rem;font-weight:700;letter-spacing:-.03em;line-height:1.15;margin-bottom:.75rem}
+        .hero p{color:var(--text-secondary);font-size:1rem;line-height:1.6;max-width:480px;margin:0 auto}
+        .hero a{color:var(--primary);text-decoration:none;font-weight:500}
+        .hero a:hover{text-decoration:underline}
+        .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:1.75rem;margin-bottom:1rem;transition:box-shadow .2s,border-color .2s}
+        .card:hover{box-shadow:var(--shadow-md)}
+        .card-header{display:flex;align-items:center;gap:.6rem;margin-bottom:1.5rem}
+        .card-header .icon{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:.9rem;font-weight:700;flex-shrink:0}
+        .card-header .icon.green{background:var(--primary-light);color:var(--primary)}
+        .card-header .icon.blue{background:#e8f0fe;color:#1a73e8}
+        .card-header .icon.red{background:#fef2f2;color:var(--danger)}
+        .card-header h2{font-size:1.05rem;font-weight:600;letter-spacing:-.01em}
+        .form-group{margin-bottom:1rem}.form-group:last-child{margin-bottom:0}
+        .form-group label{display:block;font-weight:500;font-size:.8rem;margin-bottom:.35rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.04em}
+        select,input[type="text"]{width:100%;padding:.7rem .9rem;border:1.5px solid var(--border);border-radius:12px;font-size:.9rem;background:#fafafa;transition:border-color .2s,background .2s;outline:none;font-family:inherit;color:var(--text)}
+        select:focus,input[type="text"]:focus{border-color:var(--primary);background:#fff}
+        button{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;padding:.65rem 1.5rem;border:none;border-radius:12px;font-weight:600;font-size:.875rem;cursor:pointer;transition:background .15s,transform .1s,box-shadow .15s;font-family:inherit;color:#fff;background:var(--primary)}
+        button:hover{background:var(--primary-hover);box-shadow:0 4px 12px rgba(0,181,120,0.2)}
+        button:active{transform:scale(.97)}
+        button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none;transform:none}
+        button.secondary{background:#f3f4f6;color:var(--text)}
+        button.secondary:hover{background:#e5e7eb;box-shadow:none}
+        button.danger{background:var(--danger)}
+        button.danger:hover{background:var(--danger-hover);box-shadow:0 4px 12px rgba(239,68,68,0.2)}
+        .btn-group{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.5rem}
+        .qr-wrap{display:flex;flex-direction:column;align-items:center;padding:1.25rem 0}
+        .qr-wrap img{width:200px;height:200px;border-radius:12px;border:1px solid var(--border);padding:8px;background:#fff}
+        .qr-label{font-size:.75rem;color:var(--text-tertiary);margin-top:.5rem;font-weight:500}
+        .store-links{margin-top:.5rem;margin-bottom:.5rem;text-align:center}
+        .store-label{font-size:.72rem;color:var(--text-tertiary);font-weight:500;display:block;margin-bottom:.4rem}
+        .store-badges{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap;align-items:center}
+        .store-badge{display:inline-block;transition:opacity .15s,transform .1s;height:40px}
+        .store-badge.apple{width:119px}
+        .store-badge.google-play{width:155px}
+        .store-badge:hover{opacity:.85;transform:scale(1.03)}
+        .store-badge img{width:100%;height:100%;display:block;border-radius:6px;object-fit:cover}
+        .secret-label{font-size:.75rem;font-weight:500;color:var(--text-secondary);margin-top:.75rem}
+        .secret-box{background:#f9fafb;border:1px solid var(--border);border-radius:12px;padding:.8rem .9rem;font-family:'SF Mono','Fira Code','Cascadia Code',monospace;font-size:.78rem;word-break:break-all;margin:.5rem 0;user-select:all;cursor:text;color:var(--text)}
+        .otpauth-link{font-size:.78rem;word-break:break-all;margin:.25rem 0 .5rem}
+        .otpauth-link a{color:var(--primary);text-decoration:none}
+        .otpauth-link a:hover{text-decoration:underline}
+        .status-row{display:flex;align-items:center;gap:.6rem;padding:.5rem 0}
+        .status-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+        .status-dot.enabled{background:var(--primary)}
+        .status-dot.disabled{background:var(--text-tertiary)}
+        .status-label{font-size:.85rem;font-weight:500}
+        .status-label.enabled{color:var(--primary)}
+        .status-label.disabled{color:var(--text-tertiary)}
+        .msg{padding:.65rem 1rem;border-radius:12px;font-size:.82rem;margin-top:.75rem;display:none;line-height:1.4}
+        .msg.success{display:block;background:var(--primary-light);color:#006d4b;border:1px solid #a7f3d0}
+        .msg.error{display:block;background:#fef2f2;color:#991b1b;border:1px solid #fecaca}
+        .msg.info{display:block;background:#e8f0fe;color:#1a4629;border:1px solid #bae6fd}
+        .hidden{display:none!important}
+        .divider{height:1px;background:var(--border);margin:1.25rem 0}
+        .footer{text-align:center;color:var(--text-tertiary);font-size:.75rem;margin-top:2rem;padding-top:1rem;border-top:1px solid var(--border)}
+        @media(max-width:480px){.container{padding:0 .75rem 3rem}.hero{padding:3rem 0 2rem}.hero h1{font-size:1.75rem}.card{padding:1.25rem}.qr-wrap img{width:160px;height:160px}.store-badge img{height:28px}}
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="hero">
+        <div class="hero-eyebrow">RFC 6238</div>
+        <h1>Time-based One-Time Password</h1>
+        <p>Pure implementation of <a href="https://datatracker.ietf.org/doc/html/rfc6238" target="_blank">RFC 6238</a> &mdash; HMAC-SHA1, 30s window, 6-digit codes.</p>
+    </div>
+
+    <div class="card" id="user-card">
+        <div class="card-header"><div class="icon green">U</div><h2>Select user</h2></div>
+        <div class="form-group"><label for="user-select">User</label><select id="user-select"><option value="">&mdash; Choose a user &mdash;</option></select></div>
+        <div id="user-status" class="hidden status-row"><span class="status-dot disabled" id="status-dot"></span><span class="status-label disabled" id="status-label">TOTP disabled</span></div>
+        <div id="user-actions" class="hidden btn-group"></div>
+        <div id="user-msg" class="msg"></div>
+    </div>
+
+    <div class="card hidden" id="setup-card">
+        <div class="card-header"><div class="icon blue">+</div><h2>Enable TOTP</h2></div>
+        <p style="font-size:.85rem;color:var(--text-secondary);margin-bottom:.75rem">Scan the QR code with your authenticator app, then enter the generated code to confirm.</p>
+        <div class="qr-wrap"><img id="qr-image" src="" alt="QR Code"><span class="qr-label">Scan with authenticator app</span></div>
+        <div class="store-links">
+            <span class="store-label">Try it with Bitwarden Authenticator:</span>
+            <div class="store-badges">
+                <a href="https://apps.apple.com/app/bitwarden-authenticator/id6497335175" target="_blank" class="store-badge apple" title="Download on the App Store">
+                    <img src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg" alt="Download on the App Store" width="119" height="40">
+                </a>
+                <a href="https://play.google.com/store/apps/details?id=com.bitwarden.authenticator" target="_blank" class="store-badge google-play" title="Get it on Google Play">
+                    <img src="https://play.google.com/intl/en_us/badges/images/generic/en-play-badge.png" alt="Get it on Google Play" width="135" height="40">
+                </a>
+            </div>
+        </div>
+        <div class="secret-label">Or enter this key manually</div>
+        <div class="secret-box" id="secret-text"></div>
+        <div class="otpauth-link"><a id="otpauth-link" href="#" target="_blank">Open in authenticator app &rarr;</a></div>
+        <div class="divider"></div>
+        <div class="form-group"><label for="verify-code">Enter the 6-digit code</label><input type="text" id="verify-code" placeholder="000000" maxlength="6" inputmode="numeric" pattern="[0-9]*"></div>
+        <div class="btn-group"><button id="verify-enable-btn">Verify &amp; Enable</button><button class="secondary" id="cancel-setup-btn">Cancel</button></div>
+        <div id="setup-msg" class="msg"></div>
+    </div>
+
+    <div class="card hidden" id="actions-card">
+        <div class="card-header"><div class="icon red">!</div><h2>TOTP Actions</h2></div>
+        <div class="form-group"><label for="totp-code">Enter your current TOTP code</label><input type="text" id="totp-code" placeholder="000000" maxlength="6" inputmode="numeric" pattern="[0-9]*"></div>
+        <div class="btn-group"><button id="verify-code-btn">Verify Code</button><button class="danger" id="disable-totp-btn">Disable TOTP</button></div>
+        <div id="actions-msg" class="msg"></div>
+    </div>
+
+    <div class="footer">Built with Spring Boot &middot; SQLite &middot; Docker</div>
+</div>
+<script>
+const API = '/api';
+let users = [];
+let selectedUser = null;
+let pendingSecret = null;
+
+const sel = document.getElementById('user-select');
+const sRow = document.getElementById('user-status');
+const dot = document.getElementById('status-dot');
+const slbl = document.getElementById('status-label');
+const acts = document.getElementById('user-actions');
+const uMsg = document.getElementById('user-msg');
+const sCard = document.getElementById('setup-card');
+const qr = document.getElementById('qr-image');
+const sec = document.getElementById('secret-text');
+const oa = document.getElementById('otpauth-link');
+const vc = document.getElementById('verify-code');
+const veBtn = document.getElementById('verify-enable-btn');
+const canBtn = document.getElementById('cancel-setup-btn');
+const sMsg = document.getElementById('setup-msg');
+const aCard = document.getElementById('actions-card');
+const tc = document.getElementById('totp-code');
+const vBtn = document.getElementById('verify-code-btn');
+const dBtn = document.getElementById('disable-totp-btn');
+const aMsg = document.getElementById('actions-msg');
+
+function showMsg(el, type, text) {
+    el.className = 'msg ' + type;
+    el.textContent = text;
+    el.style.display = 'block';
+}
+function hideMsg(el) {
+    el.style.display = 'none';
+    el.className = 'msg';
+}
+function clearInputs() {
+    vc.value = '';
+    tc.value = '';
+}
+
+async function api(path, opts) {
+    if (!opts) opts = {};
+    var headers = { 'Content-Type': 'application/json' };
+    if (opts.headers) {
+        for (var k in opts.headers) headers[k] = opts.headers[k];
+    }
+    opts.headers = headers;
+    var res = await fetch(API + path, opts);
+    var data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Request failed');
+    return data;
+}
+
+async function loadUsers() {
+    try {
+        users = await api('/users');
+        sel.innerHTML = '<option value="">&mdash; Choose a user &mdash;</option>';
+        for (var i = 0; i < users.length; i++) {
+            var o = document.createElement('option');
+            o.value = users[i].id;
+            o.textContent = users[i].username;
+            sel.appendChild(o);
+        }
+    } catch (e) {
+        showMsg(uMsg, 'error', 'Failed to load users: ' + e.message);
+    }
+}
+
+async function onUserChange() {
+    hideMsg(uMsg);
+    hideMsg(sMsg);
+    hideMsg(aMsg);
+    clearInputs();
+    sCard.classList.add('hidden');
+    aCard.classList.add('hidden');
+    acts.innerHTML = '';
+    sRow.classList.add('hidden');
+
+    var uid = parseInt(sel.value);
+    if (!uid) {
+        selectedUser = null;
+        return;
+    }
+    for (var i = 0; i < users.length; i++) {
+        if (users[i].id === uid) {
+            selectedUser = users[i];
+            break;
+        }
+    }
+    if (!selectedUser) return;
+
+    try {
+        var status = await api('/totp/status?userId=' + uid);
+        selectedUser.totpEnabled = status.totpEnabled;
+        renderUser(status);
+    } catch (e) {
+        showMsg(uMsg, 'error', 'Failed to get status: ' + e.message);
+    }
+}
+
+function renderUser(status) {
+    sRow.classList.remove('hidden');
+    acts.classList.remove('hidden');
+    if (status.totpEnabled) {
+        dot.className = 'status-dot enabled';
+        slbl.className = 'status-label enabled';
+        slbl.textContent = 'TOTP enabled';
+        acts.innerHTML = '<button disabled style="opacity:0.4;cursor:not-allowed">Enable TOTP</button> <button class="secondary" id="btn-actions">TOTP Actions</button>';
+        document.getElementById('btn-actions').addEventListener('click', function() {
+            hideMsg(aMsg);
+            aCard.classList.remove('hidden');
+            sCard.classList.add('hidden');
+        });
+    } else {
+        dot.className = 'status-dot disabled';
+        slbl.className = 'status-label disabled';
+        slbl.textContent = 'TOTP disabled';
+        acts.innerHTML = '<button id="btn-enable">Enable TOTP</button>';
+        document.getElementById('btn-enable').addEventListener('click', onEnable);
+        aCard.classList.add('hidden');
+    }
+}
+
+async function onEnable() {
+    hideMsg(uMsg);
+    hideMsg(sMsg);
+    sCard.classList.remove('hidden');
+    aCard.classList.add('hidden');
+    clearInputs();
+    try {
+        var d = await api('/totp/setup', {
+            method: 'POST',
+            body: JSON.stringify({ userId: selectedUser.id })
+        });
+        pendingSecret = d.secret;
+        qr.src = d.qrCodeDataUri;
+        sec.textContent = d.secret;
+        oa.href = d.otpAuthUrl;
+        oa.textContent = d.otpAuthUrl;
+        showMsg(sMsg, 'info', 'Scan the QR code with your authenticator app, then enter the code below.');
+    } catch (e) {
+        showMsg(sMsg, 'error', e.message);
+    }
+}
+
+async function onVerifyEnable() {
+    var code = vc.value.trim();
+    if (!code || code.length !== 6) {
+        showMsg(sMsg, 'error', 'Please enter a valid 6-digit code.');
+        return;
+    }
+    veBtn.disabled = true;
+    veBtn.textContent = 'Verifying...';
+    try {
+        var d = await api('/totp/verify-setup', {
+            method: 'POST',
+            body: JSON.stringify({
+                userId: String(selectedUser.id),
+                code: code,
+                secret: pendingSecret
+            })
+        });
+        showMsg(sMsg, 'success', d.message);
+        pendingSecret = null;
+        var s = await api('/totp/status?userId=' + selectedUser.id);
+        selectedUser.totpEnabled = s.totpEnabled;
+        renderUser(s);
+        setTimeout(function() { sCard.classList.add('hidden'); }, 1500);
+    } catch (e) {
+        showMsg(sMsg, 'error', e.message);
+    } finally {
+        veBtn.disabled = false;
+        veBtn.textContent = 'Verify & Enable';
+    }
+}
+
+function onCancel() {
+    pendingSecret = null;
+    sCard.classList.add('hidden');
+    hideMsg(sMsg);
+    clearInputs();
+}
+
+async function onVerify() {
+    var code = tc.value.trim();
+    if (!code || code.length !== 6) {
+        showMsg(aMsg, 'error', 'Please enter a valid 6-digit code.');
+        return;
+    }
+    vBtn.disabled = true;
+    vBtn.textContent = 'Verifying...';
+    try {
+        var d = await api('/totp/verify', {
+            method: 'POST',
+            body: JSON.stringify({ userId: selectedUser.id, code: code })
+        });
+        showMsg(aMsg, 'success', d.message);
+    } catch (e) {
+        showMsg(aMsg, 'error', e.message);
+    } finally {
+        vBtn.disabled = false;
+        vBtn.textContent = 'Verify Code';
+    }
+}
+
+async function onDisable() {
+    var code = tc.value.trim();
+    if (!code || code.length !== 6) {
+        showMsg(aMsg, 'error', 'Please enter a valid 6-digit code.');
+        return;
+    }
+    if (!confirm('Are you sure you want to disable TOTP?')) return;
+    dBtn.disabled = true;
+    dBtn.textContent = 'Disabling...';
+    try {
+        var d = await api('/totp/disable', {
+            method: 'POST',
+            body: JSON.stringify({ userId: selectedUser.id, code: code })
+        });
+        showMsg(aMsg, 'success', d.message);
+        var s = await api('/totp/status?userId=' + selectedUser.id);
+        selectedUser.totpEnabled = s.totpEnabled;
+        renderUser(s);
+        setTimeout(function() { aCard.classList.add('hidden'); }, 1500);
+    } catch (e) {
+        showMsg(aMsg, 'error', e.message);
+    } finally {
+        dBtn.disabled = false;
+        dBtn.textContent = 'Disable TOTP';
+    }
+}
+
+sel.addEventListener('change', onUserChange);
+veBtn.addEventListener('click', onVerifyEnable);
+canBtn.addEventListener('click', onCancel);
+vBtn.addEventListener('click', onVerify);
+dBtn.addEventListener('click', onDisable);
+
+loadUsers();
+</script>
+</body>
+</html>

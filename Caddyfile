@@ -1,0 +1,3 @@
+demo.chrpnv.com {
+    reverse_proxy totp-demo:8080
+}

@@ -1,0 +1,34 @@
+services:
+  totp-demo:
+    build: .
+    container_name: totp-demo
+    expose:
+      - "8080"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:sqlite:/app/data/totp.db
+    volumes:
+      - totp-data:/app/data
+    restart: unless-stopped
+    networks:
+      - totp-net
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: totp-caddy
+    ports:
+      - "9443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    restart: unless-stopped
+    networks:
+      - totp-net
+    depends_on:
+      - totp-demo
+
+volumes:
+  totp-data:
+  caddy-data:
+
+networks:
+  totp-net:
