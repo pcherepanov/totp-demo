@@ -1,0 +1,9 @@
+.git/
+.gitignore
+.dockerignore
+target/
+*.md
+checkstyle.xml
+docker-compose.yml
+Caddyfile
+fly.toml
