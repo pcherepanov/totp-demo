@@ -1,6 +1,7 @@
 package com.example.totp.repository;
 
 import com.example.totp.model.User;
+import jakarta.annotation.PostConstruct;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
@@ -22,6 +23,38 @@ public class UserRepository {
 
     public UserRepository(JdbcTemplate jdbcTemplate) {
         this.jdbcTemplate = jdbcTemplate;
+    }
+
+    @PostConstruct
+    public void init() {
+        String url;
+        try (var conn = jdbcTemplate.getDataSource().getConnection()) {
+            url = conn.getMetaData().getURL();
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to detect database", e);
+        }
+
+        if (url.contains("h2")) {
+            jdbcTemplate.execute("CREATE TABLE IF NOT EXISTS users ("
+                    + "id BIGINT AUTO_INCREMENT PRIMARY KEY, "
+                    + "username VARCHAR(255) NOT NULL UNIQUE, "
+                    + "totp_secret VARCHAR(255), "
+                    + "totp_enabled BOOLEAN NOT NULL DEFAULT FALSE"
+                    + ")");
+            jdbcTemplate.update("MERGE INTO users (username) KEY (username) VALUES ('Alice')");
+            jdbcTemplate.update("MERGE INTO users (username) KEY (username) VALUES ('Bob')");
+            jdbcTemplate.update("MERGE INTO users (username) KEY (username) VALUES ('Charlie')");
+        } else {
+            jdbcTemplate.execute("CREATE TABLE IF NOT EXISTS users ("
+                    + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                    + "username TEXT NOT NULL UNIQUE, "
+                    + "totp_secret TEXT, "
+                    + "totp_enabled INTEGER NOT NULL DEFAULT 0"
+                    + ")");
+            jdbcTemplate.update("INSERT OR IGNORE INTO users (username) VALUES ('Alice')");
+            jdbcTemplate.update("INSERT OR IGNORE INTO users (username) VALUES ('Bob')");
+            jdbcTemplate.update("INSERT OR IGNORE INTO users (username) VALUES ('Charlie')");
+        }
     }
 
     public List<User> findAll() {
