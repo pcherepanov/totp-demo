@@ -5,68 +5,70 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TOTP Demo - RFC 6238</title>
     <style>
-        :root{--bg:#f5f5f7;--surface:#fff;--primary:#00b578;--primary-hover:#009a64;--primary-light:#e6f9f2;--text:#1a1a2e;--text-secondary:#6b7280;--text-tertiary:#9ca3af;--border:#e5e7eb;--danger:#ef4444;--danger-hover:#dc2626;--radius:16px;--shadow:0 1px 2px rgba(0,0,0,0.04);--shadow-md:0 4px 24px rgba(0,0,0,0.06)}
+        :root{--surface-primary:#192025;--surface-secondary:#283136;--surface-tertiary:#3c454b;--surface-contrast-low:#ffffff1f;--accent:#12951a;--accent-hover:#19aa1e;--accent-text:#ffffff;--text-primary:#ffffff;--text-secondary:#ffffffa3;--text-tertiary:#ffffff5c;--danger:#ea4142;--danger-hover:#f97b76;--positive:#71bb56;--radius-sm:12px;--radius-md:20px;--radius-lg:28px;--font-stack:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue','Noto Sans',Arial,sans-serif;--mono-stack:'SF Mono','Fira Code','Cascadia Code',ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace}
+        @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0s!important;animation-duration:0s!important}}
         *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-        body{font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:0}
-        .container{width:100%;max-width:640px;padding:0 1rem 4rem}
-        .hero{padding:4rem 0 3rem;text-align:center;border-bottom:1px solid var(--border);margin-bottom:2.5rem}
-        .hero-eyebrow{font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--primary);margin-bottom:.75rem}
-        .hero h1{font-size:2.25rem;font-weight:700;letter-spacing:-.03em;line-height:1.15;margin-bottom:.75rem}
-        .hero p{color:var(--text-secondary);font-size:1rem;line-height:1.6;max-width:480px;margin:0 auto}
-        .hero a{color:var(--primary);text-decoration:none;font-weight:500}
-        .hero a:hover{text-decoration:underline}
-        .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:1.75rem;margin-bottom:1rem;transition:box-shadow .2s,border-color .2s}
-        .card:hover{box-shadow:var(--shadow-md)}
-        .card-header{display:flex;align-items:center;gap:.6rem;margin-bottom:1.5rem}
-        .card-header .icon{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:.9rem;font-weight:700;flex-shrink:0}
-        .card-header .icon.green{background:var(--primary-light);color:var(--primary)}
-        .card-header .icon.blue{background:#e8f0fe;color:#1a73e8}
-        .card-header .icon.red{background:#fef2f2;color:var(--danger)}
-        .card-header h2{font-size:1.05rem;font-weight:600;letter-spacing:-.01em}
-        .form-group{margin-bottom:1rem}.form-group:last-child{margin-bottom:0}
-        .form-group label{display:block;font-weight:500;font-size:.8rem;margin-bottom:.35rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.04em}
-        select,input[type="text"]{width:100%;padding:.7rem .9rem;border:1.5px solid var(--border);border-radius:12px;font-size:.9rem;background:#fafafa;transition:border-color .2s,background .2s;outline:none;font-family:inherit;color:var(--text)}
-        select:focus,input[type="text"]:focus{border-color:var(--primary);background:#fff}
-        button{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;padding:.65rem 1.5rem;border:none;border-radius:12px;font-weight:600;font-size:.875rem;cursor:pointer;transition:background .15s,transform .1s,box-shadow .15s;font-family:inherit;color:#fff;background:var(--primary)}
-        button:hover{background:var(--primary-hover);box-shadow:0 4px 12px rgba(0,181,120,0.2)}
+        body{font-family:var(--font-stack);background:var(--surface-primary);color:var(--text-primary);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:0;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+        .container{width:100%;max-width:1168px;padding:0 2rem 5rem}
+        .hero{padding:5rem 0 4rem;text-align:center;margin-bottom:3rem}
+        .hero-eyebrow{font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--accent);margin-bottom:1rem}
+        .hero h1{font-size:3.5rem;font-weight:500;letter-spacing:-.56px;line-height:1.15;margin-bottom:1rem;color:var(--text-primary)}
+        .hero p{color:var(--text-secondary);font-size:1rem;line-height:1.6;max-width:540px;margin:0 auto 1.5rem}
+        .hero .btn-group{justify-content:center}
+        .hero a:not(.store-badge){color:var(--accent);text-decoration:none;font-weight:500}
+        .hero a:not(.store-badge):hover{text-decoration:underline}
+        .card{background:var(--surface-secondary);border:none;border-radius:var(--radius-md);padding:1.75rem;margin-bottom:1.5rem}
+        .card-header{display:flex;align-items:center;gap:.75rem;margin-bottom:1.5rem}
+        .card-header .icon{width:36px;height:36px;border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;font-size:1rem;font-weight:500;flex-shrink:0}
+        .card-header .icon.green{background:var(--accent);color:var(--accent-text)}
+        .card-header .icon.blue{background:var(--surface-contrast-low);color:var(--text-secondary)}
+        .card-header .icon.red{background:var(--surface-contrast-low);color:var(--danger)}
+        .card-header h2{font-size:1.75rem;font-weight:500;letter-spacing:0}
+        .form-group{margin-bottom:1.25rem}.form-group:last-child{margin-bottom:0}
+        .form-group label{display:block;font-weight:500;font-size:.875rem;margin-bottom:.5rem;color:var(--text-secondary);letter-spacing:-.01em}
+        select,input[type="text"]{width:100%;padding:.75rem 1rem;border:1px solid transparent;border-radius:var(--radius-sm);font-size:.875rem;background:var(--surface-contrast-low);transition:background .15s,border-color .15s;outline:none;font-family:inherit;color:var(--text-primary)}
+        select:focus,input[type="text"]:focus{border-color:var(--accent);background:var(--surface-tertiary)}
+        select option{background:var(--surface-secondary);color:var(--text-primary)}
+        button{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;padding:.75rem 1.75rem;border:none;border-radius:var(--radius-sm);font-weight:500;font-size:.875rem;cursor:pointer;transition:background .15s,transform .1s;font-family:inherit;color:var(--accent-text);background:var(--accent);letter-spacing:-.01em;height:48px}
+        button:hover{background:var(--accent-hover)}
         button:active{transform:scale(.97)}
-        button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none;transform:none}
-        button.secondary{background:#f3f4f6;color:var(--text)}
-        button.secondary:hover{background:#e5e7eb;box-shadow:none}
+        button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+        button.secondary{background:var(--surface-contrast-low);color:var(--text-primary)}
+        button.secondary:hover{background:var(--surface-tertiary)}
         button.danger{background:var(--danger)}
-        button.danger:hover{background:var(--danger-hover);box-shadow:0 4px 12px rgba(239,68,68,0.2)}
-        .btn-group{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.5rem}
-        .qr-wrap{display:flex;flex-direction:column;align-items:center;padding:1.25rem 0}
-        .qr-wrap img{width:200px;height:200px;border-radius:12px;border:1px solid var(--border);padding:8px;background:#fff}
-        .qr-label{font-size:.75rem;color:var(--text-tertiary);margin-top:.5rem;font-weight:500}
-        .store-links{margin-top:.5rem;margin-bottom:.5rem;text-align:center}
-        .store-label{font-size:.72rem;color:var(--text-tertiary);font-weight:500;display:block;margin-bottom:.4rem}
-        .store-badges{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap;align-items:center}
+        button.danger:hover{background:var(--danger-hover)}
+        .btn-group{display:flex;gap:.75rem;flex-wrap:wrap;margin-top:.75rem}
+        .qr-wrap{display:flex;flex-direction:column;align-items:center;padding:1.5rem 0}
+        .qr-wrap img{width:200px;height:200px;border-radius:var(--radius-sm);padding:10px;background:var(--surface-contrast-low)}
+        .qr-label{font-size:.875rem;color:var(--text-secondary);margin-top:.75rem;font-weight:400;letter-spacing:-.01em}
+        .store-links{margin-top:.75rem;margin-bottom:.75rem;text-align:center}
+        .store-label{font-size:.75rem;color:var(--text-tertiary);font-weight:500;display:block;margin-bottom:.5rem;letter-spacing:.04em;text-transform:uppercase}
+        .store-badges{display:flex;gap:.75rem;justify-content:center;flex-wrap:wrap;align-items:center}
         .store-badge{display:inline-block;transition:opacity .15s,transform .1s;height:40px}
         .store-badge.apple{width:119px}
         .store-badge.google-play{width:155px}
-        .store-badge:hover{opacity:.85;transform:scale(1.03)}
+        .store-badge:hover{opacity:.8;transform:scale(1.03)}
         .store-badge img{width:100%;height:100%;display:block;border-radius:6px;object-fit:cover}
-        .secret-label{font-size:.75rem;font-weight:500;color:var(--text-secondary);margin-top:.75rem}
-        .secret-box{background:#f9fafb;border:1px solid var(--border);border-radius:12px;padding:.8rem .9rem;font-family:'SF Mono','Fira Code','Cascadia Code',monospace;font-size:.78rem;word-break:break-all;margin:.5rem 0;user-select:all;cursor:text;color:var(--text)}
-        .otpauth-link{font-size:.78rem;word-break:break-all;margin:.25rem 0 .5rem}
-        .otpauth-link a{color:var(--primary);text-decoration:none}
+        .secret-label{font-size:.875rem;font-weight:500;color:var(--text-secondary);margin-top:1rem;letter-spacing:-.01em}
+        .secret-box{background:var(--surface-contrast-low);border:1px solid transparent;border-radius:var(--radius-sm);padding:.8rem 1rem;font-family:var(--mono-stack);font-size:.8rem;word-break:break-all;margin:.5rem 0;user-select:all;cursor:text;color:var(--text-primary)}
+        .otpauth-link{font-size:.8rem;word-break:break-all;margin:.25rem 0 .5rem}
+        .otpauth-link a{color:var(--accent);text-decoration:none}
         .otpauth-link a:hover{text-decoration:underline}
-        .status-row{display:flex;align-items:center;gap:.6rem;padding:.5rem 0}
-        .status-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
-        .status-dot.enabled{background:var(--primary)}
+        .status-row{display:flex;align-items:center;gap:.75rem;padding:.75rem 0}
+        .status-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+        .status-dot.enabled{background:var(--positive)}
         .status-dot.disabled{background:var(--text-tertiary)}
-        .status-label{font-size:.85rem;font-weight:500}
-        .status-label.enabled{color:var(--primary)}
+        .status-label{font-size:.875rem;font-weight:500;letter-spacing:-.01em}
+        .status-label.enabled{color:var(--positive)}
         .status-label.disabled{color:var(--text-tertiary)}
-        .msg{padding:.65rem 1rem;border-radius:12px;font-size:.82rem;margin-top:.75rem;display:none;line-height:1.4}
-        .msg.success{display:block;background:var(--primary-light);color:#006d4b;border:1px solid #a7f3d0}
-        .msg.error{display:block;background:#fef2f2;color:#991b1b;border:1px solid #fecaca}
-        .msg.info{display:block;background:#e8f0fe;color:#1a4629;border:1px solid #bae6fd}
+        .msg{padding:.75rem 1rem;border-radius:var(--radius-sm);font-size:.85rem;margin-top:.75rem;display:none;line-height:1.5}
+        .msg.success{display:block;background:var(--surface-contrast-low);color:var(--positive);border:1px solid var(--positive)}
+        .msg.error{display:block;background:var(--surface-contrast-low);color:var(--danger);border:1px solid var(--danger)}
+        .msg.info{display:block;background:var(--surface-contrast-low);color:var(--text-secondary);border:1px solid var(--surface-tertiary)}
         .hidden{display:none!important}
-        .divider{height:1px;background:var(--border);margin:1.25rem 0}
-        .footer{text-align:center;color:var(--text-tertiary);font-size:.75rem;margin-top:2rem;padding-top:1rem;border-top:1px solid var(--border)}
-        @media(max-width:480px){.container{padding:0 .75rem 3rem}.hero{padding:3rem 0 2rem}.hero h1{font-size:1.75rem}.card{padding:1.25rem}.qr-wrap img{width:160px;height:160px}.store-badge img{height:28px}}
+        .divider{height:1px;background:var(--surface-contrast-low);border:none;margin:1.5rem 0}
+        .footer{text-align:center;color:var(--text-tertiary);font-size:.8rem;margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--surface-contrast-low)}
+        @media(max-width:768px){.container{padding:0 1.25rem 3rem}.hero{padding:3rem 0 2.5rem}.hero h1{font-size:2.25rem}.card{padding:1.25rem}.card-header h2{font-size:1.35rem}.qr-wrap img{width:160px;height:160px}.store-badge{height:32px}.store-badge.apple{width:95px}.store-badge.google-play{width:124px}}
     </style>
 </head>
 <body>
@@ -75,6 +77,7 @@
         <div class="hero-eyebrow">RFC 6238</div>
         <h1>Time-based One-Time Password</h1>
         <p>Pure implementation of <a href="https://datatracker.ietf.org/doc/html/rfc6238" target="_blank">RFC 6238</a> &mdash; HMAC-SHA1, 30s window, 6-digit codes.</p>
+        <div class="btn-group"><a href="https://github.com/pcherepanov/totp-demo" target="_blank"><button class="secondary">View on GitHub &nearr;</button></a></div>
     </div>
 
     <div class="card" id="user-card">
@@ -87,10 +90,10 @@
 
     <div class="card hidden" id="setup-card">
         <div class="card-header"><div class="icon blue">+</div><h2>Enable TOTP</h2></div>
-        <p style="font-size:.85rem;color:var(--text-secondary);margin-bottom:.75rem">Scan the QR code with your authenticator app, then enter the generated code to confirm.</p>
+        <p style="font-size:.875rem;color:var(--text-secondary);margin-bottom:1rem;letter-spacing:-.01em">Scan the QR code with your authenticator app, then enter the generated code to confirm.</p>
         <div class="qr-wrap"><img id="qr-image" src="" alt="QR Code"><span class="qr-label">Scan with authenticator app</span></div>
         <div class="store-links">
-            <span class="store-label">Try it with Bitwarden Authenticator:</span>
+            <span class="store-label">Try it with Bitwarden Authenticator</span>
             <div class="store-badges">
                 <a href="https://apps.apple.com/app/bitwarden-authenticator/id6497335175" target="_blank" class="store-badge apple" title="Download on the App Store">
                     <img src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg" alt="Download on the App Store" width="119" height="40">
